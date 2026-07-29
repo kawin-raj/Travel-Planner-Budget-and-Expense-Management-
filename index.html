@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Trip Budget Management</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f4f6f9;
+      margin: 0;
+      padding: 30px;
+    }
+    .container {
+      max-width: 650px;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: 25px;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    h2 { text-align: center; color: #333; }
+
+    .summary-box {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 15px;
+    }
+    .card {
+      background: #eef2f5;
+      padding: 15px;
+      border-radius: 6px;
+      width: 48%;
+      text-align: center;
+    }
+    .card h4 { margin: 0; color: #666; font-size: 13px; }
+    .card p { margin: 5px 0 0 0; font-size: 20px; font-weight: bold; }
+
+    form {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    input, select, button {
+      padding: 10px;
+      font-size: 14px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+    }
+    button {
+      background-color: #007bff;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:hover { background-color: #0056b3; }
+
+    .alert {
+      padding: 12px;
+      border-radius: 6px;
+      font-size: 14px;
+      line-height: 1.4;
+      margin-bottom: 15px;
+    }
+    .alert-warning { background-color: #fff3cd; color: #856404; border: 1px solid #ffeeba; }
+    .alert-success { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+
+    ul { list-style: none; padding: 0; }
+    li {
+      background: #f9f9f9;
+      padding: 10px;
+      margin-bottom: 6px;
+      border-radius: 4px;
+      display: flex;
+      justify-content: space-between;
+      border: 1px solid #eee;
+      gap: 10px;
+    }
+    .small-text { font-size: 12px; color: #666; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>✈️ Trip Budget Manager</h2>
+
+    <div class="summary-box">
+      <div class="card">
+        <h4>TOTAL DAYS</h4>
+        <p id="tripDaysVal">3</p>
+      </div>
+      <div class="card">
+        <h4>DAILY BUDGET</h4>
+        <p id="dailyBudgetVal">₹150</p>
+      </div>
+    </div>
+
+    <div class="summary-box">
+      <div class="card">
+        <h4>TOTAL BUDGET</h4>
+        <p id="totalBudgetVal">₹450</p>
+      </div>
+      <div class="card">
+        <h4>REMAINING</h4>
+        <p id="remainingVal">₹450</p>
+      </div>
+    </div>
+
+    <div class="summary-box">
+      <div class="card">
+        <h4>DATE BUDGET</h4>
+        <p id="dateBudgetVal">₹150</p>
+      </div>
+      <div class="card">
+        <h4>DATE REMAINING</h4>
+        <p id="dateRemainingVal">₹150</p>
+      </div>
+    </div>
+
+    <form id="expenseForm">
+      <input type="text" id="title" placeholder="Expense Title (e.g. Dinner)" required />
+      <input type="number" id="amount" placeholder="Amount (₹)" required />
+      <input type="date" id="expenseDate" required />
+      <select id="category">
+        <option value="Food">Food</option>
+        <option value="Stay">Stay</option>
+        <option value="Transport">Transport</option>
+      </select>
+      <input type="number" id="tripDays" min="1" value="3" placeholder="Total Days" />
+      <input type="number" id="dailyBudget" min="1" value="150" placeholder="Budget per Day (₹)" />
+      <button type="submit">Save Expense</button>
+    </form>
+
+    <div id="alertBox" class="alert alert-success">
+      <span id="coachText">✅ Enter an expense to track your trip budget day by day.</span>
+    </div>
+
+    <h3>Expense Log</h3>
+    <ul id="expenseList"></ul>
+  </div>
+
+  <script>
+    let currentExpenses = [];
+
+    function formatCurrency(value) {
+      return `₹${Number(value || 0).toFixed(0)}`;
+    }
+
+    function updateSummary(data) {
+      document.getElementById('tripDaysVal').innerText = data.tripDays;
+      document.getElementById('dailyBudgetVal').innerText = formatCurrency(data.dailyBudget);
+      document.getElementById('totalBudgetVal').innerText = formatCurrency(data.totalBudget);
+      document.getElementById('remainingVal').innerText = formatCurrency(data.remainingTotal);
+      document.getElementById('dateBudgetVal').innerText = formatCurrency(data.dateBudget);
+      document.getElementById('dateRemainingVal').innerText = formatCurrency(data.dateRemaining);
+
+      const alertBox = document.getElementById('alertBox');
+      document.getElementById('coachText').innerText = data.coachMessage;
+
+      if (data.isOverbudget) {
+        alertBox.className = 'alert alert-warning';
+      } else {
+        alertBox.className = 'alert alert-success';
+      }
+    }
+
+    function renderExpenses(expenses) {
+      const list = document.getElementById('expenseList');
+      list.innerHTML = '';
+
+      if (!expenses.length) {
+        list.innerHTML = '<li><span>No expenses added yet</span></li>';
+        return;
+      }
+
+      for (let i = 0; i < expenses.length; i++) {
+        const item = expenses[i];
+        const li = document.createElement('li');
+        li.innerHTML = `<div><strong>${item.title}</strong><div class="small-text">${item.date} • ${item.category}</div></div><strong>${formatCurrency(item.amount)}</strong>`;
+        list.appendChild(li);
+      }
+    }
+
+    document.getElementById('expenseForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+
+      const title = document.getElementById('title').value;
+      const amount = document.getElementById('amount').value;
+      const category = document.getElementById('category').value;
+      const expenseDate = document.getElementById('expenseDate').value;
+      const tripDays = document.getElementById('tripDays').value;
+      const dailyBudget = document.getElementById('dailyBudget').value;
+
+      const res = await fetch('/api/add-expense', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, amount, category, expenseDate, tripDays, dailyBudget, currentExpenses })
+      });
+
+      const data = await res.json();
+      currentExpenses = data.allExpenses;
+      updateSummary(data);
+      renderExpenses(currentExpenses);
+
+      document.getElementById('title').value = '';
+      document.getElementById('amount').value = '';
+      document.getElementById('expenseDate').value = '';
+    });
+
+    updateSummary({
+      tripDays: 3,
+      dailyBudget: 150,
+      totalBudget: 450,
+      remainingTotal: 450,
+      dateBudget: 150,
+      dateRemaining: 150,
+      isOverbudget: false,
+      coachMessage: '✅ Enter an expense to track your trip budget day by day.'
+    });
+    renderExpenses([]);
+  </script>
+</body>
+</html>
